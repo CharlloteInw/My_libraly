@@ -6,6 +6,7 @@
     view: 'home',
     user: null,
     books: [],
+    allBooks: [],
     summary: { total: 0, available: 0, borrowed: 0 },
     filterCategory: 'ทั้งหมด',
     filterStatus: 'all',
@@ -135,9 +136,14 @@
     if (state.sort) {
       params.set('sort', state.sort);
     }
-    const data = await apiFetch(`/api/books?${params.toString()}`);
-    state.books = data.books || [];
-    state.summary = data.summary || { total: 0, available: 0, borrowed: 0 };
+    const hasFilter = params.toString().length > 0 && params.toString() !== 'sort=newest';
+    const [filteredRes, allRes] = await Promise.all([
+      apiFetch(`/api/books?${params.toString()}`),
+      hasFilter ? apiFetch('/api/books') : Promise.resolve(null),
+    ]);
+    state.books = filteredRes.books || [];
+    state.allBooks = allRes ? allRes.books || [] : state.books;
+    state.summary = filteredRes.summary || { total: 0, available: 0, borrowed: 0 };
   }
 
   async function loadHistory() {
@@ -222,6 +228,9 @@
           <div class="wt-book-author">
             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(book.author)}</span>
             <span class="wt-likes">♥ ${Number(book.borrow_count || 0)}</span>
+          </div>
+          <div class="wt-book-cta ${book.status}">
+            ${book.status === 'available' ? '📖 ยืมหนังสือเล่มนี้' : '🔒 ถูกยืมแล้ว'}
           </div>
         </div>
       </article>
@@ -349,8 +358,9 @@
   }
 
   function renderHomeView(main) {
-    const featured = state.books.slice(0, Math.min(4, state.books.length));
-    const popular = [...state.books].sort((a, b) => b.borrow_count - a.borrow_count).slice(0, 6);
+    const sourceBooks = state.allBooks.length ? state.allBooks : state.books;
+    const featured = sourceBooks.slice(0, Math.min(4, sourceBooks.length));
+    const popular = [...sourceBooks].sort((a, b) => b.borrow_count - a.borrow_count).slice(0, 6);
 
     main.innerHTML = `
       ${renderHeroSection(featured)}
@@ -526,6 +536,7 @@
             book.status === 'available'
               ? state.user && state.user.role === 'member'
                 ? `
+                  <div style="font-weight:800;font-size:15px;margin-bottom:10px;color:var(--wt-green-dark);">หน้าจอการยืมหนังสือ</div>
                   <form id="borrowForm" class="wt-form-grid">
                     <div class="wt-form-row-2">
                       <div class="wt-field">
@@ -544,6 +555,13 @@
                     <div id="borrowError" class="wt-error-box hidden"></div>
                     <button class="wt-btn wt-btn-primary wt-btn-lg" type="submit">ยืนยันการยืมหนังสือ</button>
                   </form>
+                `
+                : state.user && state.user.role === 'admin'
+                ? `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <span style="font-size:13.5px;color:var(--wt-text-2);">คุณกำลังเข้าสู่ระบบในสิทธิ์ผู้ดูแลระบบ (กรุณาเข้าสู่ระบบบัญชีสมาชิกเพื่อยืมหนังสือ)</span>
+                    <button class="wt-btn wt-btn-primary" id="modalGoLoginBtn" type="button">สลับเป็นบัญชีสมาชิก</button>
+                  </div>
                 `
                 : `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
@@ -767,15 +785,18 @@
 
   // ==================== MY BOOKS / RETURN VIEW (2.2.9) ====================
   function renderMemberGuard(main, title, desc) {
+    const isAdmin = state.user && state.user.role === 'admin';
     main.innerHTML = `
       <section class="wt-section">
         <div class="wt-container">
           <div class="wt-panel" style="max-width:520px;margin:24px auto;text-align:center;padding:34px 24px;">
             <div style="font-size:36px;margin-bottom:8px;">📖</div>
             <h2 style="margin:0 0 8px;font-size:21px;font-weight:800;">${title}</h2>
-            <p style="margin:0 0 20px;color:var(--wt-muted);font-size:14px;">${desc}</p>
+            <p style="margin:0 0 20px;color:var(--wt-muted);font-size:14px;">
+              ${isAdmin ? 'คุณกำลังใช้งานในสิทธิ์ผู้ดูแลระบบ หน้านี้สำหรับสมาชิกในการยืม-คืนหนังสือส่วนตัว' : desc}
+            </p>
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-              <button class="wt-btn wt-btn-primary" id="guardLoginBtn" type="button">เข้าสู่ระบบสมาชิก</button>
+              <button class="wt-btn wt-btn-primary" id="guardLoginBtn" type="button">${isAdmin ? 'สลับเป็นบัญชีสมาชิก' : 'เข้าสู่ระบบสมาชิก'}</button>
               <button class="wt-btn wt-btn-outline" id="guardRegisterBtn" type="button">สมัครสมาชิก</button>
             </div>
           </div>
@@ -1375,8 +1396,9 @@
   function startHeroAutoSlide() {
     if (heroTimer) clearInterval(heroTimer);
     heroTimer = setInterval(() => {
-      if (state.view === 'home' && state.books.length > 1 && document.getElementById('modalBackdrop').classList.contains('hidden')) {
-        const count = Math.min(4, state.books.length);
+      const totalFeatured = state.allBooks.length || state.books.length;
+      if (state.view === 'home' && totalFeatured > 1 && document.getElementById('modalBackdrop').classList.contains('hidden')) {
+        const count = Math.min(4, totalFeatured);
         state.heroIndex = (state.heroIndex + 1) % count;
         renderHomeView(document.getElementById('appMain'));
       }

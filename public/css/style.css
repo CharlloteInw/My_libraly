@@ -686,6 +686,25 @@ button {
   flex-shrink: 0;
 }
 
+.wt-book-cta {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.wt-book-cta.available {
+  background: var(--wt-green-soft);
+  color: var(--wt-green-dark);
+}
+
+.wt-book-cta.borrowed {
+  background: var(--wt-borrowed-bg);
+  color: var(--wt-borrowed);
+}
+
 /* ==================== RANKING SECTION (Webtoon Ranking Style) ==================== */
 .wt-ranking-grid {
   display: grid;
