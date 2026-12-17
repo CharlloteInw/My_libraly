@@ -1,0 +1,10 @@
+{
+  "name": "WEBBOOK - ระบบยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่",
+  "short_name": "WEBBOOK",
+  "description": "เว็บแอปพลิเคชันยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่ สไตล์ Webtoon TH",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00DC64",
+  "lang": "th"
+}

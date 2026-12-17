@@ -1,0 +1,19 @@
+{
+  "name": "my-libraly-webtoon",
+  "version": "1.0.0",
+  "description": "ระบบการยืมคืนหนังสือบนอุปกรณ์เคลื่อนที่ (Mobile-First Web App สไตล์ Webtoon TH)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "init-db": "node db/init.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "keywords": [
+    "library",
+    "borrow-return",
+    "mobile-web-app",
+    "sqlite",
+    "webtoon-ui"
+  ],
+  "license": "MIT"
+}
